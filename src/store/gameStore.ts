@@ -254,6 +254,7 @@ function loadSave(): SaveDataV4 {
       return {
         ...defaultSave,
         ...p,
+        coins: 0,
         version: 4,
         seeds: {
           arabica: p.seeds?.arabica ?? defaultSave.seeds.arabica,
@@ -401,7 +402,7 @@ interface GameState {
   activeSeed: SeedType
   roastedBeans: Record<RoastQuality, number>
   activeTool: ToolType
-  nearZone: 'none' | 'shop' | 'roaster' | 'npc'
+  nearZone: 'none' | 'shop' | 'roaster' | 'npc' | 'house'
   activeNpcId: NpcProfile['id']
   npcs: NpcProfile[]
   dailyStats: DailyStats
@@ -419,10 +420,11 @@ interface GameState {
   discoveredVarieties: SeedType[]
   discoveredRoasts: RoastQuality[]
   statusMessage: string
+  coffeeSipRequest: { id: number; roast: RoastQuality } | null
 
   setActiveTool: (tool: ToolType) => void
   setActiveSeed: (seed: SeedType) => void
-  setNearZone: (zone: 'none' | 'shop' | 'roaster' | 'npc') => void
+  setNearZone: (zone: 'none' | 'shop' | 'roaster' | 'npc' | 'house') => void
   setStatusMessage: (msg: string) => void
   setShopOpen: (open: boolean) => void
   setRoasterOpen: (open: boolean) => void
@@ -484,6 +486,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   statusMessage: isFestivalDay(initial.day)
     ? `Festival Panen Hari ke-${initial.day}! Bonus koin aktif di Kedai.`
     : 'Selamat datang di Fase 4! Tekan [B] untuk Ransel & minum kopi.',
+  coffeeSipRequest: null,
 
   isAnyModalOpen: () => {
     const s = get()
@@ -606,6 +609,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         roastedBeans: nextBeans,
         activeBuff: buff,
         statusMessage: next.statusMessage,
+        coffeeSipRequest: { id: Date.now(), roast },
       }
     })
     return true

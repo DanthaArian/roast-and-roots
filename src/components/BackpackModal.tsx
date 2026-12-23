@@ -119,6 +119,7 @@ export function BackpackModal() {
                   onClick={() => {
                     if (drinkCoffee(roast)) {
                       sound.playSip()
+                      setBackpackOpen(false)
                     }
                   }}
                   className="cursor-pointer rounded-xl bg-[#6b4c3b] px-3 py-1.5 text-[11px] font-bold text-[#f6eee0] transition hover:bg-[#52392b] disabled:cursor-not-allowed disabled:opacity-40"

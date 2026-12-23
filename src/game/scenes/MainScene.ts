@@ -78,6 +78,7 @@ export class MainScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
   private interactCooldown = 0
   private timeAccumulator = 0
+  private lastSipId = 0
 
   constructor() {
     super({ key: 'MainScene' })
@@ -88,6 +89,7 @@ export class MainScene extends Phaser.Scene {
     this.buildMap()
     this.buildPlots()
     this.buildInteractiveProps()
+    this.buildHouse()
     this.buildPlayer()
     this.buildWeatherOverlay()
     this.setupInput()
@@ -368,6 +370,12 @@ export class MainScene extends Phaser.Scene {
       .setVisible(false)
   }
 
+  private buildHouse() {
+    const x = 13.5 * TILE_SIZE, y = 6.1 * TILE_SIZE
+    this.add.image(x, y, 'grandpa_house').setDepth(3).setScale(.95)
+    this.add.text(x, y + 56, 'Rumah Kakek', { fontSize: '11px', fontStyle: 'bold', color: '#3a271d', backgroundColor: '#f6eee0dd', padding: { x: 6, y: 2 } }).setOrigin(.5).setDepth(4)
+  }
+
   private buildWeatherOverlay() {
     this.lightOverlay = this.add
       .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0xffd29d, 0.08)
@@ -430,6 +438,12 @@ export class MainScene extends Phaser.Scene {
       }
       const col = Math.floor(pointer.worldX / TILE_SIZE)
       const row = Math.floor(pointer.worldY / TILE_SIZE)
+
+      if (Math.hypot(pointer.worldX / TILE_SIZE - 13.5, pointer.worldY / TILE_SIZE - 7.2) < 1.5) {
+        store.setDaySummaryOpen(true)
+        store.setStatusMessage('Kamu beristirahat di kasur Rumah Kakek.')
+        return
+      }
       const isFarm =
         col >= FARM_ORIGIN_COL &&
         col < FARM_ORIGIN_COL + FARM_SIZE &&
@@ -489,6 +503,7 @@ export class MainScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const dt = Math.min(delta, 50)
     const store = useGameStore.getState()
+    if (store.coffeeSipRequest && store.coffeeSipRequest.id !== this.lastSipId) { this.lastSipId = store.coffeeSipRequest.id; this.playCoffeeSip(store.coffeeSipRequest.roast) }
 
     this.syncNpcVisuals()
     this.updateWeather(dt)
@@ -532,6 +547,9 @@ export class MainScene extends Phaser.Scene {
       this.tryServeActiveNpc()
     } else if (zone === 'shop') {
       store.setShopOpen(true)
+    } else if (zone === 'house') {
+      store.setDaySummaryOpen(true)
+      store.setStatusMessage('Kamu beristirahat di kasur Rumah Kakek.')
     } else {
       const target = this.getFrontTile()
       const plot = this.plots.find(
@@ -646,9 +664,10 @@ export class MainScene extends Phaser.Scene {
     }
   }
 
-  private detectNearZone(): 'none' | 'shop' | 'roaster' | 'npc' {
+  private detectNearZone(): 'none' | 'shop' | 'roaster' | 'npc' | 'house' {
     const col = this.player.x / TILE_SIZE
     const row = this.player.y / TILE_SIZE
+    if (Math.hypot(col - 13.5, row - 7.2) < 1.25) return 'house'
 
     if (Math.hypot(col - (ROASTER_COL + 0.5), row - (ROASTER_ROW + 0.5)) < 1.35) {
       return 'roaster'
@@ -667,11 +686,13 @@ export class MainScene extends Phaser.Scene {
     return 'none'
   }
 
-  private updateContextPrompt(zone: 'none' | 'shop' | 'roaster' | 'npc') {
+  private updateContextPrompt(zone: 'none' | 'shop' | 'roaster' | 'npc' | 'house') {
     this.shopLabel.setAlpha(zone === 'shop' ? 1 : 0.52)
     this.roasterLabel.setAlpha(zone === 'roaster' ? 1 : 0.52)
 
-    if (zone === 'roaster') {
+    if (zone === 'house') {
+      this.promptText.setText('[E] Masuk Rumah / Tidur').setPosition(this.player.x, this.player.y - 34).setVisible(true)
+    } else if (zone === 'roaster') {
       this.promptText
         .setText('[E] Buka Roaster')
         .setPosition(ROASTER_COL * TILE_SIZE + 24, ROASTER_ROW * TILE_SIZE - 16)
@@ -1031,5 +1052,13 @@ export class MainScene extends Phaser.Scene {
       ease: 'Cubic.easeOut',
       onComplete: () => label.destroy(),
     })
+  }
+
+  private playCoffeeSip(roast: 'light' | 'medium' | 'dark') {
+    const cup = this.add.image(this.player.x + (this.player.flipX ? -18 : 18), this.player.y + 8, 'coffee_cup_icon').setDepth(23)
+    this.tweens.add({ targets: this.player, scaleX: 1.16, scaleY: .86, angle: -4, duration: 120, yoyo: true, repeat: 1 })
+    this.tweens.add({ targets: cup, y: this.player.y - 18, alpha: 0, angle: -12, duration: 850, onComplete: () => cup.destroy() })
+    for (let i = 0; i < 3; i++) { const steam = this.add.circle(this.player.x + (i - 1) * 5, this.player.y - 3, 2, 0xf6eee0, .65).setDepth(22); this.tweens.add({ targets: steam, y: steam.y - 25, alpha: 0, duration: 700 + i * 120, onComplete: () => steam.destroy() }) }
+    this.spawnFloatingText(this.player.x, this.player.y - 32, roast === 'light' ? 'Sruput~ Speed Boost!' : roast === 'medium' ? 'Focus Surge!' : 'Night Owl!', '#ffe8a8')
   }
 }

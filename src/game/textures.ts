@@ -453,4 +453,26 @@ export function generateProceduralTextures(scene: Phaser.Scene) {
 
   drawPlayerFrame('player_walk_1', 33, 37, -1)
   drawPlayerFrame('player_walk_2', 37, 33, -1)
+
+  // House, bed and cup are procedural so the game remains self-contained.
+  const house = scene.make.graphics({ x: 0, y: 0 })
+  house.fillStyle(0x2b211b, 0.3); house.fillEllipse(48, 92, 82, 16)
+  house.fillStyle(PALETTE.woodMid, 1); house.fillRoundedRect(8, 30, 80, 62, 8)
+  house.fillStyle(0x8e5b42, 1); house.fillTriangle(2, 34, 48, 2, 94, 34)
+  house.fillStyle(PALETTE.cream, 1); house.fillRect(18, 44, 22, 18); house.fillRect(56, 44, 22, 18)
+  house.fillStyle(0xffd98a, 1); house.fillRect(21, 47, 16, 12); house.fillRect(59, 47, 16, 12)
+  house.fillStyle(PALETTE.woodDark, 1); house.fillRoundedRect(39, 60, 18, 32, 3)
+  house.fillStyle(0xffe8a8, 1); house.fillCircle(53, 77, 2)
+  house.generateTexture('grandpa_house', 96, 100); house.destroy()
+  const bed = scene.make.graphics({ x: 0, y: 0 })
+  bed.fillStyle(0x2b211b, .25); bed.fillEllipse(30, 36, 52, 10)
+  bed.fillStyle(PALETTE.woodDark, 1); bed.fillRoundedRect(4, 10, 52, 26, 4)
+  bed.fillStyle(0xf0c8b5, 1); bed.fillRoundedRect(8, 14, 44, 18, 4)
+  bed.fillStyle(0xf6eee0, 1); bed.fillRoundedRect(10, 15, 18, 10, 3)
+  bed.generateTexture('house_bed', 60, 42); bed.destroy()
+  const cup = scene.make.graphics({ x: 0, y: 0 })
+  cup.fillStyle(PALETTE.woodDark, 1); cup.fillRoundedRect(4, 6, 14, 10, 3)
+  cup.lineStyle(2, PALETTE.woodDark, 1); cup.strokeCircle(19, 11, 4)
+  cup.fillStyle(0x4b3224, 1); cup.fillCircle(11, 9, 4)
+  cup.generateTexture('coffee_cup_icon', 24, 20); cup.destroy()
 }
