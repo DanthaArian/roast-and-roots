@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #2b211b;
+    font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+}
+
+.hud-panel {
+  background: rgba(246, 238, 224, 0.92);
+  border: 2px solid #6b4c3b;
+  box-shadow: 0 4px 12px rgba(43, 33, 27, 0.28);
+  color: #3a271d;
+}
