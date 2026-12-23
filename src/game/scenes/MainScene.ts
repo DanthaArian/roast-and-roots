@@ -43,6 +43,10 @@ interface PlotState {
 
 export class MainScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image
+  private playerShadow!: Phaser.GameObjects.Image
+  private walkTimer = 0
+  private walkFrame = 0
+  private dustTimer = 0
   private facing = { x: 0, y: 1 }
   private highlightRect!: Phaser.GameObjects.Rectangle
   private hoverRect!: Phaser.GameObjects.Rectangle
@@ -178,10 +182,20 @@ export class MainScene extends Phaser.Scene {
       [2.9, 10.3, 0.88], [13.1, 10.0, 0.9],
     ]
     for (const [col, row, scale] of treeCoords) {
-      this.add
+      const tree = this.add
         .image(col * TILE_SIZE, row * TILE_SIZE, 'tree')
         .setDepth(2)
         .setScale(scale)
+      // Gentle staggered mountain-breeze sway
+      this.tweens.add({
+        targets: tree,
+        angle: 1.8,
+        duration: 2400 + Math.random() * 1400,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+        delay: Math.random() * 800,
+      })
     }
   }
 
@@ -243,6 +257,7 @@ export class MainScene extends Phaser.Scene {
     // Active Daily NPC Customer
     const nx = NPC_COL * TILE_SIZE + TILE_SIZE / 2
     const ny = NPC_ROW * TILE_SIZE + TILE_SIZE / 2
+    this.add.image(nx, ny + 18, 'shadow').setDepth(3).setScale(0.8)
     this.npcSprite = this.add.image(nx, ny, 'npc_darma').setDepth(4)
     this.tweens.add({
       targets: this.npcSprite,
@@ -264,6 +279,14 @@ export class MainScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(12)
+    this.tweens.add({
+      targets: this.npcBubble,
+      y: ny - 38,
+      duration: 1350,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    })
 
     this.promptText = this.add
       .text(0, 0, '', {
@@ -280,6 +303,7 @@ export class MainScene extends Phaser.Scene {
     // Mimi (Kucing Kedai) resting near the Roaster/Kedai corner
     const mx = 9.4 * TILE_SIZE
     const my = 3.25 * TILE_SIZE
+    this.add.image(mx, my + 12, 'shadow').setDepth(3).setScale(0.65)
     this.mimiSprite = this.add
       .image(mx, my, 'cat_mimi')
       .setDepth(4)
@@ -297,6 +321,14 @@ export class MainScene extends Phaser.Scene {
       const store = useGameStore.getState()
       if (store.isAnyModalOpen()) return
       sound.playMeow()
+      this.tweens.add({
+        targets: this.mimiSprite,
+        scaleX: 1.18,
+        scaleY: 0.84,
+        duration: 90,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+      })
       this.spawnFloatingText(mx, my - 22, 'Meong~ ♥', '#ffe8a8')
       store.setStatusMessage('Mimi (Kucing Kedai): "Meong~ Semangat menyeduh kopi hari ini!"')
     })
@@ -305,6 +337,7 @@ export class MainScene extends Phaser.Scene {
   private buildPlayer() {
     const startX = 7.5 * TILE_SIZE + TILE_SIZE / 2
     const startY = 3 * TILE_SIZE + TILE_SIZE / 2
+    this.playerShadow = this.add.image(startX, startY + 18, 'shadow').setDepth(4).setScale(0.85)
     this.player = this.add.image(startX, startY, 'player').setDepth(5)
     this.buffAura = this.add
       .circle(startX, startY + 8, 22, 0xffe066, 0.22)
@@ -693,12 +726,45 @@ export class MainScene extends Phaser.Scene {
         (MAP_ROWS - 0.8) * TILE_SIZE
       )
       this.player.setPosition(nextX, nextY)
+      this.playerShadow.setPosition(nextX, nextY + 18)
+
+      // Clean horizontal facing flip
+      if (dx < -0.1) this.player.setFlipX(true)
+      else if (dx > 0.1) this.player.setFlipX(false)
+
+      // Procedural walk cycle frames
+      this.walkTimer += dt * (speedBoost ? 1.4 : 1)
+      if (this.walkTimer >= 160) {
+        this.walkTimer = 0
+        this.walkFrame = this.walkFrame === 0 ? 1 : 0
+        this.player.setTexture(this.walkFrame === 0 ? 'player_walk_1' : 'player_walk_2')
+      }
+
+      // Subtle footstep dust particles
+      this.dustTimer += dt
+      if (this.dustTimer >= (speedBoost ? 110 : 210)) {
+        this.dustTimer = 0
+        const dust = this.add
+          .circle(this.player.x + (Math.random() * 8 - 4), this.player.y + 18, 3, 0xe8d8bc, 0.65)
+          .setDepth(3)
+        this.tweens.add({
+          targets: dust,
+          scale: 2,
+          alpha: 0,
+          duration: 380,
+          onComplete: () => dust.destroy(),
+        })
+      }
 
       if (Math.abs(dx) >= Math.abs(dy)) {
         this.facing = { x: Math.sign(dx), y: 0 }
       } else {
         this.facing = { x: 0, y: Math.sign(dy) }
       }
+    } else {
+      // Transition back to idle frame
+      this.player.setTexture('player')
+      this.walkTimer = 160
     }
 
     const front = this.getFrontTile()
@@ -739,7 +805,14 @@ export class MainScene extends Phaser.Scene {
       plot.stage = 0
       plot.growthMs = 0
       plot.soilSprite.setTexture(plot.watered ? 'soil_wet' : 'soil_dry')
-      plot.cropSprite.setTexture('crop_0').setVisible(true)
+      plot.cropSprite.setTexture('crop_0').setVisible(true).setScale(0.1)
+      this.tweens.add({
+        targets: plot.cropSprite,
+        scale: 1,
+        duration: 280,
+        ease: 'Back.easeOut',
+      })
+      this.playPlayerActionSquash()
       sound.playPlant()
       this.spawnFloatingText(plot.soilSprite.x, plot.soilSprite.y - 16, 'Tanam!')
       store.setStatusMessage(
@@ -761,6 +834,7 @@ export class MainScene extends Phaser.Scene {
       }
       plot.watered = true
       plot.soilSprite.setTexture('soil_wet')
+      this.spawnWaterSplash(plot.soilSprite.x, plot.soilSprite.y)
       if (store.upgrades.wideWater > 0) {
         for (const other of this.plots) {
           if (
@@ -771,9 +845,11 @@ export class MainScene extends Phaser.Scene {
           ) {
             other.watered = true
             other.soilSprite.setTexture('soil_wet')
+            this.spawnWaterSplash(other.soilSprite.x, other.soilSprite.y)
           }
         }
       }
+      this.playPlayerActionSquash()
       sound.playWater()
       this.spawnFloatingText(
         plot.soilSprite.x,
@@ -801,6 +877,8 @@ export class MainScene extends Phaser.Scene {
       plot.soilSprite.setTexture('soil_dry')
       plot.cropSprite.setVisible(false)
       store.addCherries(yieldCount, plot.seedType)
+      this.playPlayerActionSquash()
+      this.spawnHarvestCherryArc(plot.soilSprite.x, plot.soilSprite.y - 8)
       sound.playHarvest()
       this.spawnFloatingText(
         plot.soilSprite.x,
@@ -883,6 +961,47 @@ export class MainScene extends Phaser.Scene {
       duration: 1400,
       ease: 'Sine.easeOut',
       onComplete: () => puff.destroy(),
+    })
+  }
+
+  private playPlayerActionSquash() {
+    this.tweens.add({
+      targets: this.player,
+      scaleX: 1.15,
+      scaleY: 0.85,
+      duration: 85,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+    })
+  }
+
+  private spawnWaterSplash(x: number, y: number) {
+    for (let i = 0; i < 4; i++) {
+      const drop = this.add
+        .circle(x + (Math.random() * 14 - 7), y + 4, 2.5, 0x8fd3f4, 0.9)
+        .setDepth(14)
+      this.tweens.add({
+        targets: drop,
+        x: drop.x + (Math.random() * 24 - 12),
+        y: drop.y - 12 - Math.random() * 8,
+        alpha: 0,
+        duration: 380,
+        ease: 'Quad.easeOut',
+        onComplete: () => drop.destroy(),
+      })
+    }
+  }
+
+  private spawnHarvestCherryArc(x: number, y: number) {
+    const icon = this.add.image(x, y, 'cherry_icon').setDepth(21)
+    this.tweens.add({
+      targets: icon,
+      y: y - 34,
+      scale: 1.25,
+      alpha: 0,
+      duration: 680,
+      ease: 'Back.easeOut',
+      onComplete: () => icon.destroy(),
     })
   }
 

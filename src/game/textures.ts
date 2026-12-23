@@ -398,4 +398,59 @@ export function generateProceduralTextures(scene: Phaser.Scene) {
   cat.fillCircle(T / 2, T / 2 + 0.5, 1.1)
   cat.generateTexture('cat_mimi', T, T)
   cat.destroy()
+
+  // Soft ellipse ground shadow
+  const sh = scene.make.graphics({ x: 0, y: 0 })
+  sh.fillStyle(0x2b211b, 0.28)
+  sh.fillEllipse(20, 8, 28, 11)
+  sh.generateTexture('shadow', 40, 16)
+  sh.destroy()
+
+  // Small floating Coffee Cherry icon (harvest feedback)
+  const ci = scene.make.graphics({ x: 0, y: 0 })
+  ci.fillStyle(PALETTE.leafDark, 1)
+  ci.fillRect(9, 2, 2, 6)
+  ci.fillStyle(PALETTE.cherryRed, 1)
+  ci.fillCircle(7, 10, 4.5)
+  ci.fillCircle(13, 10, 4.5)
+  ci.fillStyle(PALETTE.cherryHighlight, 0.9)
+  ci.fillCircle(6, 9, 1.6)
+  ci.fillCircle(12, 9, 1.6)
+  ci.generateTexture('cherry_icon', 20, 18)
+  ci.destroy()
+
+  // Procedural Player Walk Cycle Frames (alternating boots)
+  const drawPlayerFrame = (key: string, leftBootY: number, rightBootY: number, bobY: number) => {
+    const pf = scene.make.graphics({ x: 0, y: 0 })
+    // Boots
+    pf.fillStyle(PALETTE.woodDark, 1)
+    pf.fillRoundedRect(16, leftBootY, 7, 7, 2)
+    pf.fillRoundedRect(25, rightBootY, 7, 7, 2)
+    // Cream Shirt
+    pf.fillStyle(PALETTE.cream, 1)
+    pf.fillRoundedRect(14, 21 + bobY, 20, 16, 5)
+    // Coffee Brown Apron
+    pf.fillStyle(PALETTE.woodMid, 1)
+    pf.fillRoundedRect(16, 24 + bobY, 16, 13, 3)
+    // Head
+    pf.fillStyle(0xf1c7a1, 1)
+    pf.fillCircle(T / 2, 16 + bobY, 9)
+    // Eyes
+    pf.fillStyle(0x3a271d, 1)
+    pf.fillCircle(T / 2 - 3, 17 + bobY, 1.5)
+    pf.fillCircle(T / 2 + 3, 17 + bobY, 1.5)
+    // Straw Hat
+    pf.fillStyle(0xdcb46b, 1)
+    pf.fillEllipse(T / 2, 11 + bobY, 26, 8)
+    pf.fillStyle(0xc89e55, 1)
+    pf.fillRoundedRect(16, 4 + bobY, 16, 8, 4)
+    // Hat Band (sage green)
+    pf.fillStyle(PALETTE.leafDark, 1)
+    pf.fillRect(16, 9 + bobY, 16, 2.5)
+    pf.generateTexture(key, T, T)
+    pf.destroy()
+  }
+
+  drawPlayerFrame('player_walk_1', 33, 37, -1)
+  drawPlayerFrame('player_walk_2', 37, 33, -1)
 }
